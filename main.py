@@ -16,7 +16,6 @@ def main():
     print("Type 'exit' or 'quit' to end the session.\n")
 
     runner = ScholarFlowRunner()
-    session_count = 1
 
     while True:
         query = input("\nEnter your research question: ").strip()
@@ -24,15 +23,16 @@ def main():
             print("Goodbye!")
             break
 
-        output = runner.run(query, thread_id=f"cli_session_{session_count}")
-        session_count += 1
+        output = runner.run(query, thread_id="cli_session")
 
-        if output["status"] == "blocked":
-            print(f"\n[BLOCKED] {output['message']}")
+        if output["status"] != "success":
+            print(f"\n[{output['status'].upper()}] {output['message']}")
             continue
 
         print(f"\n[RL Strategy Selected]: {output['strategy']}")
         print(f"[ReAct Tools Called]:   {output['tools_called']}")
+        print(f"[Search Providers]:    {output['search_backends']}")
+        print(f"[Saved Report]:        {output['file']}")
         print("\n--- RESEARCH REPORT ---\n")
         print(output["response"])
 

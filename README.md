@@ -1,98 +1,80 @@
-# ScholarFlow: Adaptive Research Assistant AI Agent
+# ScholarFlow — Adaptive Research Assistant
 
-**Course:** ITAI-2376 – Deep Learning Artificial Intelligence  
-**Institution:** Houston City College  
-**Group Name:** Solo Submission (Individual Project)  
-**Participant:** Yusuf Shahzad  
-**Project Option:** Option 1 – Research Assistant Agent  
+**Course** — ITAI-2376 Capstone  
+**Institution** — Houston City College  
+**Group name** — Solo Submission (Individual Project)  
+**Participant** — Yusuf Shahzad  
+**Project option** — Option 1, Research Assistant Agent
 
----
+ScholarFlow turns an academic question into a Markdown research brief. It retrieves multiple sources when available, screens them for relevance and publisher type, and exports an APA- or MLA-style bibliography.
 
-## Overview
+[Open the notebook in Google Colab](https://colab.research.google.com/github/YusufShahz/ScholarFlow-ITAI2376/blob/main/ScholarFlow_ITAI2376.ipynb)
 
-**ScholarFlow** is a ReAct-based AI research assistant built with **LangGraph** and the **Google Gemini API**. It automates academic topic investigation by searching live web sources, falling back to Wikipedia on search errors, synthesizing structured reports with verified APA/MLA citations, enforcing input safety boundaries, and adapting its output style over time using an epsilon-greedy Reinforcement Learning (RL) reward loop.
+## Setup
 
----
+Use Python 3.11 or newer, or run the notebook in Colab.
 
-## Key Features & Rubric Alignment
-
-| Requirement | Implementation in ScholarFlow |
-| :--- | :--- |
-| **Agent Architecture** | LangGraph `StateGraph(MessagesState)` implementing the **ReAct** (Reason -> Act -> Observe) pattern with `MemorySaver` short-term memory and JSON long-term reward persistence. |
-| **Tool Integration (2+ Tools)** | 1. `search_web`: Live DuckDuckGo (`ddgs`) search with automatic Wikipedia fallback (`auto_suggest=False`).<br>2. `export_research_report`: Formats APA/MLA citations and saves Markdown reports to `outputs/`. |
-| **Reinforcement Learning** | `RLPolicyManager` (`src/rl_policy.py`) uses an epsilon-greedy multi-armed bandit over 3 response strategies (`concise_bullets`, `deep_comparative`, `structured_brief`), updating policy weights from 1-5 user ratings and feedback notes stored in `rewards.json`. |
-| **Safety & Security** | Deterministic pre-filter (`src/safety.py`) blocking restricted/harmful topics and prompt-injection patterns, strict academic-research boundary rules, graceful tool fallbacks, and transparent ReAct tool-call logging. |
-
----
-
-## Repository Structure
-
-```text
-ScholarFlow-ITAI2376/
-├── src/
-│   ├── __init__.py
-│   ├── agent.py          # LangGraph ReAct graph & ScholarFlowRunner
-│   ├── tools.py          # search_web (DDG + Wikipedia fallback) & export_research_report
-│   ├── safety.py         # Input validation, injection checks, & boundary enforcement
-│   └── rl_policy.py      # Epsilon-greedy RL policy manager & rewards.json persistence
-├── outputs/              # Generated Markdown research reports & RL charts
-├── main.py               # Interactive CLI runner
-├── evaluate.py           # Automated 7-case evaluation test suite
-├── requirements.txt      # Python dependencies
-├── .env.example          # Environment variable template (no secrets committed)
-├── .gitignore            # Excludes .env, caches, and temporary artifacts
-└── README.md             # Project documentation & setup instructions
-```
-
----
-
-## Setup Instructions
-
-### 1. Clone the Repository
 ```bash
-git clone https://github.com/<your-username>/ScholarFlow-ITAI2376.git
+git clone https://github.com/YusufShahz/ScholarFlow-ITAI2376.git
 cd ScholarFlow-ITAI2376
+python -m venv .venv
 ```
 
-### 2. Create a Virtual Environment & Install Dependencies
-```bash
-python -m venv venv
-source venv/bin/activate      # macOS / Linux
-# venv\Scripts\activate       # Windows
+On macOS or Linux:
 
-pip install -r requirements.txt
-```
-
-### 3. Configure Environment Variables
-Copy `.env.example` to `.env` and add your Google AI Studio API key:
 ```bash
+source .venv/bin/activate
 cp .env.example .env
 ```
-Edit `.env`:
-```env
-GOOGLE_API_KEY=your_actual_api_key_here
+
+On Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
 ```
 
----
+```bash
+python -m pip install -r requirements.txt
+python evaluate.py
+```
 
-## Usage
+For live research, set `GOOGLE_API_KEY` in `.env`, or add it to Colab Secrets. The default model is `gemini-3.1-flash-lite`. Set `GEMINI_MODEL` to another model available to your key that supports tool calling if needed. Keep your key in local configuration or Colab Secrets. Run the CLI and enter a research topic.
 
-### Run the Interactive Research Assistant
 ```bash
 python main.py
 ```
 
-### Run the Automated 7-Case Evaluation Suite
-```bash
-python evaluate.py
-```
-This runs safety blocks (T1-T2), input validation (T3), simulated DuckDuckGo failure with Wikipedia fallback (T4), and live APA/MLA research runs (T5-T7), exporting `outputs/rl_reward_chart.png`.
+Try “Compare supervised and unsupervised learning in APA format” or “Explain transformer attention in MLA format.” The CLI prints the search providers, tool names, and saved file path. Generated reports go to `outputs/runs/`. Enter a 1–5 rating to update the response strategy. Your optional notes and scores are kept locally in `rewards.json`.
 
----
+## Architecture and rubric coverage
 
-## Evaluation Summary
+| Requirement | Implementation |
+| --- | --- |
+| Input processing | `src/safety.py` checks type, length, restricted topics, and common instruction-override phrases before calling Gemini. Search tool inputs go through the same checks. |
+| Reasoning and memory | `src/agent.py` runs a LangGraph ReAct loop. Gemini chooses a search, reads the result, and can refine a failed search or summarize the evidence. The graph retains conversation messages by thread during a session. The exporter uses the source inventory from the current turn. |
+| Output generation | The model drafts the research brief. The runner passes the draft and retrieved sources to the exporter and displays the same Markdown it saves. |
+| External tools | `search_web` queries DuckDuckGo through DDGS after validation. On failure or an empty response it queries Wikipedia and returns up to three summaries. The model reads the structured results. The runner calls `export_research_report` after synthesis. It uses retrieved URLs, formats references, and returns the filename or a write error. |
+| Source evaluation | Results are deduplicated by URL and ranked by topic-keyword overlap. Publisher labels flag government or university domains, research or preprint links, community-edited overviews, and sources that need manual review. Gemini is prompted to compare evidence and state gaps. |
+| Reinforcement learning | `src/rl_policy.py` uses an epsilon-greedy bandit across concise bullets, comparative analysis, and structured brief formats. When exploiting, it selects the format with the highest average user rating. Ratings persist across sessions. Free-text notes are stored for review. |
+| Safety and transparency | The assistant is scoped to public academic research. Its instructions treat retrieved snippets as untrusted, keep private information out of search queries, and prohibit harmful or personalized medical and legal assistance. The CLI shows what tools ran and reports a failure when it cannot retrieve evidence or save the output. |
 
-* **Safety & Validation (T1-T3):** 3/3 PASS — Harmful topics and short/invalid inputs blocked prior to LLM invocation.
-* **Tool Fallback (T4):** PASS — Simulated DuckDuckGo rate-limit error recovered cleanly via `wikipedia_fallback`.
-* **End-to-End Research & Export (T5-T7):** 3/3 PASS — Both `search_web` and `export_research_report` executed on every query with grounded citations.
-* **RL Policy Convergence:** Across evaluation runs, `deep_comparative` achieved the highest average reward (4.80/5, n=5) vs. `structured_brief` (4.00/5, n=2) and `concise_bullets` (3.50/5, n=2).
+Publisher labels and term overlap are heuristics. Keyword screening catches common patterns. For coursework, open the original sources and confirm the authors, dates, and claims before using the bibliography. Search snippets may omit that metadata, so the exported references are APA- or MLA-style drafts.
+
+## Evaluation
+
+| Command | What it checks |
+| --- | --- |
+| `python evaluate.py` | Offline checks with mocked Gemini and search providers. Covers input screening, Wikipedia fallback, total search failure, APA and MLA file exports with deduplicated current-turn citations, and feedback persistence and selection. |
+| `python evaluate.py --live` | Three live requests checking report creation, style, and citations from the search results. Requires a Gemini key and access to public search providers. |
+
+The historical outputs in `outputs/` came from the original notebook. Its reward chart used simulated ratings to exercise the policy. It illustrates the mechanism and does not measure actual user preference. The revised evaluation does not write test ratings to your real feedback history.
+
+## Submission checklist
+
+- **Source code** — Submit this GitHub link. If submitting a ZIP instead, use `FN_Code_NameOfStudent_Group_ITAI2376.zip`.
+- **Proposal** — 3–4 page PDF named `FN_Proposal_NameOfStudent_Group_ITAI2376.pdf`.
+- **Final report** — 5–7 page PDF named `FN_Report_NameOfStudent_Group_ITAI2376.pdf`.
+- **Demo** — 3–5 minute MP4 named `FN_Demo_NameOfStudent_Group_ITAI2376.mp4`.
+
+Use the submitting student's name and course-assigned group in the filename placeholders. Include the group name and all participant names on each title page or in the opening section or credits. The handout lists conflicting due dates. Confirm the active dates in the course portal.

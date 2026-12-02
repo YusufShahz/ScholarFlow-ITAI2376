@@ -9,7 +9,7 @@ strategies and persists user reward scores and qualitative feedback to JSON.
 import json
 import os
 import random
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 
 class RLPolicyManager:
@@ -61,10 +61,6 @@ class RLPolicyManager:
             name = max(averages, key=averages.get)
 
         instruction = self.strategies[name]
-        recent_notes: List[str] = self.data.get("notes", [])[-3:]
-        if recent_notes:
-            instruction += f" User preferences from past feedback: {'; '.join(recent_notes)}"
-
         return name, instruction
 
     def record_reward(self, strategy_name: str, rating: int, note: str = "") -> None:

@@ -17,3 +17,8 @@ env/
 
 # Runtime logs
 *.log
+
+# Generated reports and private feedback
+/outputs/runs/
+/rewards.json
+.ipynb_checkpoints/
