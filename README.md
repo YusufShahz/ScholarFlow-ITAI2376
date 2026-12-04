@@ -70,11 +70,3 @@ Publisher labels and term overlap are heuristics. Keyword screening catches comm
 
 The historical outputs in `outputs/` came from the original notebook. Its reward chart used simulated ratings to exercise the policy. It illustrates the mechanism and does not measure actual user preference. The revised evaluation does not write test ratings to your real feedback history.
 
-## Submission checklist
-
-- **Source code** — Submit this GitHub link. If submitting a ZIP instead, use `FN_Code_NameOfStudent_Group_ITAI2376.zip`.
-- **Proposal** — 3–4 page PDF named `FN_Proposal_NameOfStudent_Group_ITAI2376.pdf`.
-- **Final report** — 5–7 page PDF named `FN_Report_NameOfStudent_Group_ITAI2376.pdf`.
-- **Demo** — 3–5 minute MP4 named `FN_Demo_NameOfStudent_Group_ITAI2376.mp4`.
-
-Use the submitting student's name and course-assigned group in the filename placeholders. Include the group name and all participant names on each title page or in the opening section or credits. The handout lists conflicting due dates. Confirm the active dates in the course portal.
